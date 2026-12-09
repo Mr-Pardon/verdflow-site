@@ -429,8 +429,13 @@ try {
   assert.equal(await page.locator('.VPSidebar').getByRole('link', { name: '获取第一套资源', exact: true }).count(), 1);
   await page.goto(new URL('manual/concepts.html', base).href);
   const plan = page.locator('.plan-diagram');
-  assert.deepEqual((await plan.locator('.plan-node strong').allTextContents()).map(value => value.trim()), ['策略', '角色', '植被搭配']);
+  const conceptHeadings = await page.locator('.vp-doc h2, .vp-doc h3').evaluateAll(headings => headings.slice(0, 4).map(heading => [heading.tagName, heading.textContent.replaceAll('\u200b', '').trim().split('：')[0]]));
+  assert.deepEqual(conceptHeadings, [['H2', '种植策略'], ['H3', '空间分布'], ['H3', '角色定位'], ['H2', '植被映射']]);
+  const strategyGroup = plan.getByRole('group', { name: '种植策略' });
+  assert.deepEqual((await strategyGroup.locator('strong').allTextContents()).map(value => value.trim()), ['种植策略', '空间分布', '角色定位']);
+  assert.equal((await plan.locator('.plan-mix strong').textContent()).trim(), '植被映射');
   assert.match(await plan.locator('.plan-result').innerText(), /保存为种植方案[\s\S]*策略及版本 · 各角色的植被搭配 · 构图参数/);
+  assert.match(await page.locator('.vp-doc').innerText(), /将植被搭配与策略版本基线、公开效果参数一起保存/);
   await plan.screenshot({ path: fileURLToPath(new URL('plan-diagram-desktop.png', output)) });
   await page.locator('.VPSidebar').getByRole('link', { name: 'Studio 内置资源中心', exact: true }).click();
   await page.getByRole('heading', { level: 1, name: 'Studio 内置资源中心' }).waitFor();
@@ -553,7 +558,7 @@ try {
       await page.goto(new URL('manual/effect-preview.html', base).href);
       await images(); await overflow(); await shot('effect-example-mobile');
       await page.goto(new URL('manual/concepts.html', base).href);
-      const diagramPositions = await plan.locator('.plan-node').evaluateAll(items => items.map(item => item.getBoundingClientRect().top));
+      const diagramPositions = await plan.locator('.plan-flow > li').evaluateAll(items => items.map(item => item.getBoundingClientRect().top));
       assert.ok(diagramPositions.length === 3 && diagramPositions[0] < diagramPositions[1] && diagramPositions[1] < diagramPositions[2], 'Mobile concept diagram must read top to bottom');
       await overflow();
       await plan.screenshot({ path: fileURLToPath(new URL('plan-diagram-mobile.png', output)) });
